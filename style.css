@@ -280,7 +280,7 @@ html, body {
 .dot.boost { background: #e67e22; }
 .dot.oil { background: #141110; }
 .dot.jump { background: #d93829; }
-.dot.hole { background: #0d0907; border: 1.5px dashed #f59e0b; }
+.dot.hole { background: #0d0907; border: 1.5px solid #6b4c30; }
 
 .options-row {
   display: flex; flex-wrap: wrap; justify-content: center; gap: 14px;
