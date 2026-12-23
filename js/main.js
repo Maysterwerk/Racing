@@ -2,7 +2,6 @@
   const canvas = document.getElementById('gameCanvas');
   const ctx = canvas.getContext('2d');
 
-  // UI elements
   const hud = document.getElementById('hud');
   const hudLap = document.getElementById('hudLap');
   const hudTime = document.getElementById('hudTime');
@@ -13,11 +12,16 @@
   const finishOverlay = document.getElementById('finishOverlay');
   const touchControls = document.getElementById('touchControls');
   const trackListEl = document.getElementById('trackList');
+  const typeListEl = document.getElementById('typeList');
+  const colorListEl = document.getElementById('colorList');
   const optGhost = document.getElementById('optGhost');
   const optRelax = document.getElementById('optRelax');
 
   let rawTracks = [];
   let selectedIdx = 0;
+  let selectedTypeId = localStorage.getItem('mw_car_type') || 'classic';
+  let selectedColorId = localStorage.getItem('mw_car_color') || 'rot';
+
   let currentTrack = null;
   let car = null;
   let bestGhost = null;
@@ -25,7 +29,6 @@
   let lastSampleTime = 0;
   let skids = [];
 
-  // Game states: 'menu' | 'countdown' | 'racing' | 'finished'
   let mode = 'menu';
   let elapsedMs = 0;
   let countdownTimer = 0;
@@ -45,10 +48,44 @@
   window.addEventListener('resize', resize);
   resize();
 
-  function showToast(msg, duration = 1.6) {
+  function showToast(msg, duration = 1.4) {
     toast.textContent = msg;
     toast.classList.remove('hidden');
     toastTimer = duration;
+  }
+
+  function renderTypeList() {
+    typeListEl.innerHTML = '';
+    Vehicles.TYPES.forEach((t) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'type-item' + (t.id === selectedTypeId ? ' selected' : '');
+      btn.innerHTML = `<div class="type-name">${t.name}</div><div class="type-desc">${t.desc}</div>`;
+      btn.addEventListener('click', () => {
+        selectedTypeId = t.id;
+        localStorage.setItem('mw_car_type', t.id);
+        renderTypeList();
+      });
+      typeListEl.appendChild(btn);
+    });
+  }
+
+  function renderColorList() {
+    colorListEl.innerHTML = '';
+    Vehicles.COLORS.forEach((c) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'color-swatch' + (c.id === selectedColorId ? ' selected' : '');
+      btn.style.backgroundColor = c.hex;
+      btn.title = c.name;
+      btn.setAttribute('aria-label', c.name);
+      btn.addEventListener('click', () => {
+        selectedColorId = c.id;
+        localStorage.setItem('mw_car_color', c.id);
+        renderColorList();
+      });
+      colorListEl.appendChild(btn);
+    });
   }
 
   function renderTrackList() {
@@ -134,63 +171,6 @@
     renderTrackList();
   }
 
-  function drawCar(x, y, angle, isGhost = false) {
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(angle);
-
-    if (isGhost) {
-      ctx.globalAlpha = 0.55;
-      ctx.fillStyle = '#38d2ff';
-      ctx.strokeStyle = '#d9f7ff';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.roundRect(-22, -12, 44, 24, 7);
-      ctx.fill();
-      ctx.stroke();
-      ctx.restore();
-      return;
-    }
-
-    // Schatten
-    ctx.fillStyle = 'rgba(0,0,0,0.3)';
-    ctx.beginPath();
-    ctx.roundRect(-20, -9, 44, 24, 7);
-    ctx.fill();
-
-    // Reifen
-    ctx.fillStyle = '#222';
-    ctx.fillRect(-16, -15, 11, 5);
-    ctx.fillRect(-16, 10, 11, 5);
-    ctx.fillRect(6, -15, 11, 5);
-    ctx.fillRect(6, 10, 11, 5);
-
-    // Karosserie (Spielzeugauto rot mit Cremestreifen)
-    ctx.fillStyle = '#d93829';
-    ctx.beginPath();
-    ctx.roundRect(-22, -12, 44, 24, 7);
-    ctx.fill();
-    ctx.fillStyle = '#fff5db';
-    ctx.fillRect(-22, -2.5, 44, 5);
-
-    // Cockpit
-    ctx.fillStyle = '#2c3e50';
-    ctx.beginPath();
-    ctx.roundRect(-8, -9, 18, 18, 4);
-    ctx.fill();
-    ctx.fillStyle = '#e74c3c';
-    ctx.beginPath();
-    ctx.roundRect(-5, -6, 11, 12, 3);
-    ctx.fill();
-
-    // Scheinwerfer
-    ctx.fillStyle = '#fff6b3';
-    ctx.fillRect(19, -9, 3, 5);
-    ctx.fillRect(19, 4, 3, 5);
-
-    ctx.restore();
-  }
-
   function loop(ts) {
     if (!lastTs) lastTs = ts;
     const dt = Math.min(0.05, (ts - lastTs) / 1000);
@@ -217,22 +197,31 @@
       }
     } else if (mode === 'racing' && car && currentTrack) {
       elapsedMs += dt * 1000;
-      const ev = Physics.update(car, Input.state, currentTrack, dt, optRelax.checked);
+      const vType = Vehicles.getType(selectedTypeId);
+      const ev = Physics.update(car, Input.state, currentTrack, dt, optRelax.checked, vType);
 
       if (ev.hitBoost) {
         Sound.boost();
         showToast('BOOST!', 0.7);
       }
+      if (ev.hitJump) {
+        Sound.jump();
+        showToast('SPRUNG!', 0.7);
+      }
+      if (ev.fell) {
+        Sound.fall();
+        showToast('ABGESTÜRZT!', 0.85);
+      }
       if (ev.bump) Sound.bump();
 
       if (ev.drift) {
-        skids.push({ x: car.x, y: car.y, a: car.angle, life: 1.0 });
-        if (skids.length > 180) skids.shift();
+        skids.push({ x: car.x, y: car.y, a: car.angle });
+        if (skids.length > 200) skids.shift();
       }
 
       if (elapsedMs - lastSampleTime >= Ghost.SAMPLE_MS) {
         lastSampleTime = elapsedMs;
-        recordedFrames.push([Math.round(car.x), Math.round(car.y), Number(car.angle.toFixed(2))]);
+        recordedFrames.push([Math.round(car.x), Math.round(car.y), Number(car.angle.toFixed(2)), Math.round(car.z)]);
       }
 
       if (ev.lapCompleted) {
@@ -249,7 +238,6 @@
       hudTime.textContent = Ghost.formatTime(elapsedMs);
     }
 
-    // Camera follow
     const vw = window.innerWidth;
     const vh = window.innerHeight;
     if (currentTrack) {
@@ -259,7 +247,7 @@
         cam.x += (currentTrack.worldWidth / 2 - cam.x) * 0.08;
         cam.y += (currentTrack.worldHeight / 2 - cam.y) * 0.08;
       } else if (car) {
-        const targetZoom = Math.min(1.05, Math.max(0.62, Math.min(vw, vh) / 560));
+        const targetZoom = Math.min(1.05, Math.max(0.58, Math.min(vw, vh) / 560));
         cam.zoom += (targetZoom - cam.zoom) * 0.1;
         cam.x += (car.x - cam.x) * 0.12;
         cam.y += (car.y - cam.y) * 0.12;
@@ -273,7 +261,6 @@
 
       Track.draw(ctx, currentTrack);
 
-      // Reifenspuren
       for (const s of skids) {
         ctx.save();
         ctx.translate(s.x, s.y);
@@ -284,15 +271,14 @@
         ctx.restore();
       }
 
-      // Ghost
       if (optGhost.checked && bestGhost && (mode === 'racing' || mode === 'finished')) {
         const g = Ghost.sampleGhost(bestGhost, elapsedMs);
-        if (g) drawCar(g.x, g.y, g.a, true);
+        if (g) Vehicles.draw(ctx, g.x, g.y, g.a, selectedTypeId, null, { isGhost: true, z: g.z });
       }
 
-      // Spieler-Auto
       if (car && mode !== 'menu') {
-        drawCar(car.x, car.y, car.angle, false);
+        const fallScale = car.fallTimer > 0 ? Math.max(0, car.fallTimer / 0.75) : 1;
+        Vehicles.draw(ctx, car.x, car.y, car.angle, selectedTypeId, Vehicles.getColor(selectedColorId), { z: car.z, fallScale });
       }
 
       ctx.restore();
@@ -301,7 +287,6 @@
     requestAnimationFrame(loop);
   }
 
-  // Event listeners
   document.getElementById('btnStart').addEventListener('click', startRace);
   document.getElementById('btnAgain').addEventListener('click', startRace);
   document.getElementById('btnRestart').addEventListener('click', startRace);
@@ -315,13 +300,13 @@
     btnSound.textContent = next ? '🔊' : '🔇';
   });
 
-  // Service Worker
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
 
-  // Init
   Input.init();
+  renderTypeList();
+  renderColorList();
   fetch('./tracks.json')
     .then((r) => r.json())
     .then((data) => {

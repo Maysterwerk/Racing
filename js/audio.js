@@ -36,6 +36,14 @@ const Sound = (() => {
       beep(520, 0.12, 'sawtooth', 0.08);
       setTimeout(() => beep(780, 0.18, 'triangle', 0.09), 50);
     },
+    jump: () => {
+      beep(340, 0.1, 'triangle', 0.12);
+      setTimeout(() => beep(640, 0.16, 'triangle', 0.1), 50);
+    },
+    fall: () => {
+      beep(320, 0.15, 'sawtooth', 0.1);
+      setTimeout(() => beep(160, 0.28, 'sawtooth', 0.09), 110);
+    },
     bump: () => beep(120, 0.1, 'square', 0.08),
     lap: () => {
       beep(523, 0.1, 'triangle', 0.12);

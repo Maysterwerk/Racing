@@ -1,6 +1,6 @@
 const Ghost = (() => {
-  const PREFIX = 'mw_racing_pb_v1_';
-  const SAMPLE_MS = 50; // 20 Hz sampling
+  const PREFIX = 'mw_racing_pb_v2_';
+  const SAMPLE_MS = 50;
 
   function loadBest(trackId) {
     try {
@@ -15,7 +15,7 @@ const Ghost = (() => {
     try {
       localStorage.setItem(PREFIX + trackId, JSON.stringify({ timeMs, frames }));
     } catch {
-      // Storage full or disabled
+      // ignore
     }
   }
 
@@ -39,7 +39,7 @@ const Ghost = (() => {
     const idx = Math.floor(idxFloat);
     if (idx >= best.frames.length - 1) {
       const last = best.frames[best.frames.length - 1];
-      return { x: last[0], y: last[1], a: last[2] };
+      return { x: last[0], y: last[1], a: last[2], z: last[3] || 0 };
     }
     const f1 = best.frames[Math.max(0, idx)];
     const f2 = best.frames[Math.max(0, idx + 1)];
@@ -47,7 +47,8 @@ const Ghost = (() => {
     return {
       x: f1[0] + (f2[0] - f1[0]) * t,
       y: f1[1] + (f2[1] - f1[1]) * t,
-      a: lerpAngle(f1[2], f2[2], t)
+      a: lerpAngle(f1[2], f2[2], t),
+      z: (f1[3] || 0) + ((f2[3] || 0) - (f1[3] || 0)) * t
     };
   }
 

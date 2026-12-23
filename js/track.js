@@ -59,23 +59,41 @@ const Track = (() => {
   }
 
   function drawWoodBackground(ctx, track) {
-    ctx.fillStyle = track.woodTint || '#7c5335';
-    ctx.fillRect(-600, -600, track.worldWidth + 1200, track.worldHeight + 1200);
+    if (track.dropEdges) {
+      // Tiefer Abgrund rund um den Basteltisch
+      ctx.fillStyle = '#1b1410';
+      ctx.fillRect(-1000, -1000, track.worldWidth + 2000, track.worldHeight + 2000);
+      // Tischplatte mit Schatten
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.fillRect(85, 85, track.worldWidth - 130, track.worldHeight - 130);
+      ctx.fillStyle = track.woodTint || '#5a3922';
+      ctx.fillRect(60, 60, track.worldWidth - 120, track.worldHeight - 120);
+      ctx.strokeStyle = '#3b2414';
+      ctx.lineWidth = 8;
+      ctx.strokeRect(60, 60, track.worldWidth - 120, track.worldHeight - 120);
+    } else {
+      ctx.fillStyle = track.woodTint || '#7c5335';
+      ctx.fillRect(-600, -600, track.worldWidth + 1200, track.worldHeight + 1200);
+    }
 
     // Holzmaserung & Dielen
     ctx.strokeStyle = 'rgba(42, 22, 8, 0.24)';
     ctx.lineWidth = 4;
-    for (let y = -600; y < track.worldHeight + 600; y += 110) {
+    const minY = track.dropEdges ? 60 : -600;
+    const maxY = track.dropEdges ? track.worldHeight - 60 : track.worldHeight + 600;
+    const minX = track.dropEdges ? 60 : -600;
+    const maxX = track.dropEdges ? track.worldWidth - 60 : track.worldWidth + 600;
+    for (let y = minY; y < maxY; y += 110) {
       ctx.beginPath();
-      ctx.moveTo(-600, y);
-      ctx.lineTo(track.worldWidth + 600, y);
+      ctx.moveTo(minX, y);
+      ctx.lineTo(maxX, y);
       ctx.stroke();
 
       ctx.strokeStyle = 'rgba(255, 220, 170, 0.06)';
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(-600, y + 36);
-      ctx.lineTo(track.worldWidth + 600, y + 36);
+      ctx.moveTo(minX, y + 36);
+      ctx.lineTo(maxX, y + 36);
       ctx.stroke();
       ctx.strokeStyle = 'rgba(42, 22, 8, 0.24)';
       ctx.lineWidth = 4;
@@ -199,7 +217,6 @@ const Track = (() => {
   function draw(ctx, track) {
     drawWoodBackground(ctx, track);
 
-    // Deko-Objekte auf dem Basteltisch
     for (const p of (track.props || [])) {
       drawProp(ctx, p);
     }
@@ -216,9 +233,9 @@ const Track = (() => {
     ctx.stroke();
     ctx.restore();
 
-    // Klebeband-Rand (Masking Tape)
+    // Klebeband-Rand (bei dropEdges warnend rot-weiß gestreift angedeutet)
     traceTrackPath(ctx, track.samples);
-    ctx.strokeStyle = '#e8d7b7';
+    ctx.strokeStyle = track.dropEdges ? '#d9b589' : '#e8d7b7';
     ctx.lineWidth = track.roadWidth + 26;
     ctx.stroke();
 
@@ -228,7 +245,7 @@ const Track = (() => {
     ctx.lineWidth = track.roadWidth;
     ctx.stroke();
 
-    // Mittellinie (Kreppband gestrichelt)
+    // Mittellinie
     ctx.save();
     traceTrackPath(ctx, track.samples);
     ctx.strokeStyle = 'rgba(255, 248, 232, 0.55)';
@@ -236,6 +253,26 @@ const Track = (() => {
     ctx.setLineDash([22, 24]);
     ctx.stroke();
     ctx.restore();
+
+    // Löcher (Abgrund / Ausgestanzte Pappe)
+    for (const h of (track.holes || [])) {
+      ctx.save();
+      ctx.translate(h.x, h.y);
+      ctx.fillStyle = '#0d0907';
+      ctx.beginPath();
+      ctx.arc(0, 0, h.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#a67b4b';
+      ctx.lineWidth = 6;
+      ctx.stroke();
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([8, 6]);
+      ctx.beginPath();
+      ctx.arc(0, 0, h.r + 6, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
 
     // Start-/Ziellinie
     const s0 = track.samples[0];
@@ -253,7 +290,7 @@ const Track = (() => {
     }
     ctx.restore();
 
-    // Ölflecken (Kaffee-/Tintenkleckse)
+    // Ölflecken
     for (const oil of (track.oils || [])) {
       ctx.save();
       ctx.translate(oil.x, oil.y);
@@ -265,6 +302,35 @@ const Track = (() => {
       ctx.beginPath();
       ctx.arc(-oil.r * 0.25, -oil.r * 0.25, oil.r * 0.45, 0, Math.PI * 2);
       ctx.fill();
+      ctx.restore();
+    }
+
+    // Schanzen (Sprungrampen)
+    for (const j of (track.jumps || [])) {
+      ctx.save();
+      ctx.translate(j.x, j.y);
+      ctx.rotate(j.angle);
+      const grad = ctx.createLinearGradient(-32, 0, 32, 0);
+      grad.addColorStop(0, '#8d6e4c');
+      grad.addColorStop(0.55, '#d4b483');
+      grad.addColorStop(1, '#fff3cd');
+      ctx.fillStyle = grad;
+      ctx.strokeStyle = '#4f351e';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(-30, -34, 60, 68, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.strokeStyle = '#d93829';
+      ctx.lineWidth = 4;
+      for (const ox of [-10, 6]) {
+        ctx.beginPath();
+        ctx.moveTo(ox - 6, -14);
+        ctx.lineTo(ox + 6, 0);
+        ctx.lineTo(ox - 6, 14);
+        ctx.stroke();
+      }
       ctx.restore();
     }
 
