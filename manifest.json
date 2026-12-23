@@ -1,7 +1,7 @@
 {
   "name": "Maysterwerk-Racing",
   "short_name": "MW-Racing",
-  "description": "Top-Down Tabletop/Micro-Machines Rennspiel mit Drift-Physik und Ghost-Replay",
+  "description": "Top-Down Tabletop/Micro-Machines Rennspiel mit Drift-Physik, Autowahl und Ghost-Replay",
   "start_url": "./index.html",
   "display": "standalone",
   "orientation": "any",

@@ -43,19 +43,26 @@
   <!-- Countdown -->
   <div id="countdown" class="countdown hidden">3</div>
 
-  <!-- Start / Streckenwahl Overlay -->
+  <!-- Start / Garage / Streckenwahl Overlay -->
   <div id="menuOverlay" class="overlay">
     <div class="card">
       <div class="brand-badge">TABLETOP EDITION</div>
       <h1>Maysterwerk-Racing</h1>
-      <p class="subtitle">Wähle deinen Basteltisch-Kurs und knacke deinen eigenen Geist!</p>
+      <p class="subtitle">Wähle Auto, Farbe und deinen Basteltisch-Kurs!</p>
 
+      <div class="section-label">1. AUTO-TYP</div>
+      <div id="typeList" class="type-grid"></div>
+
+      <div class="section-label">2. FARBE</div>
+      <div id="colorList" class="color-grid"></div>
+
+      <div class="section-label">3. STRECKE</div>
       <div id="trackList" class="track-list"></div>
 
       <div class="options-row">
         <label class="toggle">
           <input type="checkbox" id="optGhost" checked />
-          <span>Ghost-Replay anzeigen</span>
+          <span>Ghost-Replay</span>
         </label>
         <label class="toggle">
           <input type="checkbox" id="optRelax" />
@@ -86,7 +93,7 @@
       <div id="resRecordMsg" class="record-msg hidden">Neue persönliche Bestzeit! Dein Ghost wurde aktualisiert.</div>
       <div class="btn-row">
         <button id="btnAgain" class="primary-btn">Nochmal fahren</button>
-        <button id="btnBackMenu" class="secondary-btn">Strecke wählen</button>
+        <button id="btnBackMenu" class="secondary-btn">Strecke / Auto wählen</button>
       </div>
     </div>
   </div>
@@ -106,6 +113,7 @@
   <script src="js/audio.js"></script>
   <script src="js/input.js"></script>
   <script src="js/ghost.js"></script>
+  <script src="js/vehicles.js"></script>
   <script src="js/track.js"></script>
   <script src="js/physics.js"></script>
   <script src="js/main.js"></script>

@@ -141,18 +141,20 @@ html, body {
   backdrop-filter: blur(4px);
   display: grid;
   place-items: center;
-  padding: 16px;
+  padding: 12px;
   z-index: 40;
   overflow-y: auto;
 }
 
 .card {
   width: 100%;
-  max-width: 460px;
+  max-width: 480px;
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
   background: #f8eed9;
   border: 4px solid #8a6642;
   border-radius: 20px;
-  padding: 22px;
+  padding: 18px 18px 20px;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42), inset 0 0 0 2px rgba(255,255,255,0.45);
   text-align: center;
 }
@@ -161,17 +163,17 @@ html, body {
   display: inline-block;
   background: #d93829;
   color: #fff6df;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 900;
   letter-spacing: 0.12em;
   padding: 4px 10px;
   border-radius: 999px;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
 }
 
 .card h1 {
-  margin: 0 0 6px;
-  font-size: 28px;
+  margin: 0 0 4px;
+  font-size: 25px;
   color: #2f1d0f;
 }
 
@@ -181,30 +183,97 @@ html, body {
 }
 
 .subtitle {
-  margin: 0 0 16px;
-  font-size: 14px;
+  margin: 0 0 12px;
+  font-size: 13px;
   color: #6b4c30;
 }
 
+.section-label {
+  text-align: left;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: #7c5634;
+  margin: 10px 0 6px;
+}
+
+/* Auto-Typen */
+.type-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.type-item {
+  border: 2px solid #b59268;
+  background: #fff9eb;
+  border-radius: 12px;
+  padding: 8px 10px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.type-item.selected {
+  border-color: #d93829;
+  background: #fff1e4;
+  box-shadow: 0 0 0 2px rgba(217, 56, 41, 0.22);
+}
+
+.type-name {
+  font-size: 13px;
+  font-weight: 900;
+  color: #2f1d0f;
+}
+
+.type-desc {
+  font-size: 11px;
+  color: #7c5634;
+  margin-top: 2px;
+}
+
+/* Farben */
+.color-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+
+.color-swatch {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 3px solid #fff9eb;
+  box-shadow: 0 2px 0 rgba(45, 28, 16, 0.35);
+  cursor: pointer;
+  transition: transform 0.08s ease;
+}
+
+.color-swatch.selected {
+  transform: scale(1.16);
+  border-color: #2f1d0f;
+  box-shadow: 0 0 0 2px #fff9eb, 0 3px 6px rgba(0,0,0,0.35);
+}
+
+/* Streckenliste */
 .track-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin-bottom: 16px;
+  gap: 7px;
+  margin-bottom: 12px;
 }
 
 .track-item {
   width: 100%;
   border: 2px solid #b59268;
   background: #fff9eb;
-  border-radius: 14px;
-  padding: 12px 14px;
+  border-radius: 13px;
+  padding: 10px 12px;
   display: flex;
   justify-content: space-between;
   align-items: center;
   cursor: pointer;
   text-align: left;
-  transition: transform 0.08s ease, border-color 0.1s ease;
 }
 
 .track-item.selected {
@@ -215,18 +284,18 @@ html, body {
 
 .track-name {
   font-weight: 800;
-  font-size: 15px;
+  font-size: 14px;
   color: #2f1d0f;
 }
 
 .track-meta {
-  font-size: 12px;
+  font-size: 11px;
   color: #7c5634;
   margin-top: 2px;
 }
 
 .track-pb {
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   color: #2b6e99;
@@ -240,7 +309,7 @@ html, body {
   flex-wrap: wrap;
   justify-content: center;
   gap: 14px;
-  margin-bottom: 18px;
+  margin-bottom: 14px;
   font-size: 13px;
   font-weight: 700;
   color: #4f351e;
@@ -263,7 +332,7 @@ html, body {
   width: 100%;
   border: none;
   border-radius: 14px;
-  padding: 14px 18px;
+  padding: 13px 18px;
   font-size: 16px;
   font-weight: 900;
   cursor: pointer;
@@ -298,8 +367,8 @@ html, body {
 }
 
 .hint {
-  margin: 12px 0 0;
-  font-size: 12px;
+  margin: 10px 0 0;
+  font-size: 11px;
   color: #7c5634;
 }
 

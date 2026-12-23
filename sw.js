@@ -1,4 +1,4 @@
-const CACHE_NAME = 'maysterwerk-racing-v1';
+const CACHE_NAME = 'maysterwerk-racing-v2';
 const ASSETS = [
   './',
   './index.html',
@@ -9,6 +9,7 @@ const ASSETS = [
   './js/audio.js',
   './js/input.js',
   './js/ghost.js',
+  './js/vehicles.js',
   './js/track.js',
   './js/physics.js',
   './js/main.js'
