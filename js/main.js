@@ -325,7 +325,10 @@
 
       if (ev.hitBoost) { Sound.boost(); showToast('BOOST!', 0.7); }
       if (ev.hitJump) { Sound.jump(); showToast('SPRUNG!', 0.7); }
+      if (ev.hitOil) { Sound.bump(); showToast('ÖL! SCHLEUDER!', 0.9); }
       if (ev.fell) { Sound.fall(); showToast('ABGESTÜRZT!', 0.85); }
+      if (ev.offTrackWarn) { showToast('ZURÜCK AUF DIE STRECKE!', 0.95); }
+      if (ev.offTrackReset) { Sound.bump(); showToast('ZURÜCKGESETZT', 0.8); }
       if (ev.bump) Sound.bump();
 
       if (ev.drift) {
@@ -392,7 +395,10 @@
         const fallProgress = car.fallTimer > 0 ? Math.min(1, 1 - car.fallTimer / 0.75) : 0;
         const fallScale = car.fallTimer > 0 ? Math.max(0.05, 1 - fallProgress * fallProgress) : 1;
         const fallSpin = car.fallTimer > 0 ? fallProgress * Math.PI * 3.5 : 0;
-        Vehicles.draw(ctx, car.x, car.y, car.angle + fallSpin, selectedTypeId, Vehicles.getColor(selectedColorId), { z: car.z, fallScale });
+        const blinkHide = car.offTrackTimer >= 3.0 && Math.floor(car.offTrackTimer * 10) % 2 === 0;
+        if (!blinkHide) {
+          Vehicles.draw(ctx, car.x, car.y, car.angle + fallSpin, selectedTypeId, Vehicles.getColor(selectedColorId), { z: car.z, fallScale });
+        }
       }
 
       ctx.restore();
