@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#5c3d28" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Maysterwerk-Racing</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- In-Game HUD -->
+  <div id="hud" class="hud hidden">
+    <div class="hud-left">
+      <div class="hud-pill">
+        <span class="label">RUNDE</span>
+        <span id="hudLap" class="value">1/3</span>
+      </div>
+      <div class="hud-pill">
+        <span class="label">ZEIT</span>
+        <span id="hudTime" class="value">00:00.00</span>
+      </div>
+      <div id="hudBestWrap" class="hud-pill subtle">
+        <span class="label">PB</span>
+        <span id="hudBest" class="value">--:--.--</span>
+      </div>
+    </div>
+    <div class="hud-right">
+      <button id="btnSound" class="icon-btn" aria-label="Ton an/aus" title="Ton">🔊</button>
+      <button id="btnRestart" class="icon-btn" aria-label="Neustart" title="Neustart">↻</button>
+      <button id="btnMenu" class="icon-btn" aria-label="Menü" title="Menü">☰</button>
+    </div>
+  </div>
+
+  <!-- Delta / Feedback Toast -->
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- Countdown -->
+  <div id="countdown" class="countdown hidden">3</div>
+
+  <!-- Start / Streckenwahl Overlay -->
+  <div id="menuOverlay" class="overlay">
+    <div class="card">
+      <div class="brand-badge">TABLETOP EDITION</div>
+      <h1>Maysterwerk-Racing</h1>
+      <p class="subtitle">Wähle deinen Basteltisch-Kurs und knacke deinen eigenen Geist!</p>
+
+      <div id="trackList" class="track-list"></div>
+
+      <div class="options-row">
+        <label class="toggle">
+          <input type="checkbox" id="optGhost" checked />
+          <span>Ghost-Replay anzeigen</span>
+        </label>
+        <label class="toggle">
+          <input type="checkbox" id="optRelax" />
+          <span>Kids-/Relax-Grip</span>
+        </label>
+      </div>
+
+      <button id="btnStart" class="primary-btn">Rennen starten</button>
+      <p class="hint">Tastatur: Pfeiltasten / WASD · Handy: Touch-Tasten unten</p>
+    </div>
+  </div>
+
+  <!-- Finish Overlay -->
+  <div id="finishOverlay" class="overlay hidden">
+    <div class="card finish-card">
+      <div id="finishBadge" class="brand-badge">ZIEL!</div>
+      <h2 id="finishTitle">Rennen beendet</h2>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <span class="label">DEINE ZEIT</span>
+          <span id="resTime" class="value">00:00.00</span>
+        </div>
+        <div class="stat-box">
+          <span class="label">BESTZEIT (PB)</span>
+          <span id="resBest" class="value">00:00.00</span>
+        </div>
+      </div>
+      <div id="resRecordMsg" class="record-msg hidden">Neue persönliche Bestzeit! Dein Ghost wurde aktualisiert.</div>
+      <div class="btn-row">
+        <button id="btnAgain" class="primary-btn">Nochmal fahren</button>
+        <button id="btnBackMenu" class="secondary-btn">Strecke wählen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Touch Controls -->
+  <div id="touchControls" class="touch-controls hidden">
+    <div class="touch-group touch-steer">
+      <button id="touchLeft" class="touch-btn" aria-label="Links">◀</button>
+      <button id="touchRight" class="touch-btn" aria-label="Rechts">▶</button>
+    </div>
+    <div class="touch-group touch-pedals">
+      <button id="touchBrake" class="touch-btn small" aria-label="Bremse">▼</button>
+      <button id="touchGas" class="touch-btn gas" aria-label="Gas">▲</button>
+    </div>
+  </div>
+
+  <script src="js/audio.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/ghost.js"></script>
+  <script src="js/track.js"></script>
+  <script src="js/physics.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
