@@ -37,10 +37,7 @@
     </div>
   </div>
 
-  <!-- Delta / Feedback Toast -->
   <div id="toast" class="toast hidden"></div>
-
-  <!-- Countdown -->
   <div id="countdown" class="countdown hidden">3</div>
 
   <!-- Start / Garage / Streckenwahl Overlay -->
@@ -54,7 +51,7 @@
       <div id="typeList" class="type-grid"></div>
 
       <div class="section-label">2. FARBE</div>
-      <div id="colorList" class="color-grid"></div>
+      <div id="colorList" class="color-scroll"></div>
 
       <div class="section-label">3. STRECKE</div>
       <div id="trackList" class="track-list"></div>
@@ -72,6 +69,26 @@
 
       <button id="btnStart" class="primary-btn">Rennen starten</button>
       <p class="hint">Tastatur: Pfeiltasten / WASD · Handy: Touch-Tasten unten</p>
+    </div>
+  </div>
+
+  <!-- Strecken-Vorschau Overlay -->
+  <div id="previewOverlay" class="overlay hidden">
+    <div class="card preview-card">
+      <div class="brand-badge">STRECKEN-VORSCHAU</div>
+      <h2 id="previewTitle">Strecke</h2>
+      <p id="previewMeta" class="subtitle"></p>
+      <div class="preview-canvas-wrap">
+        <canvas id="previewCanvas" width="420" height="290"></canvas>
+      </div>
+      <div class="preview-legend">
+        <span><i class="dot start"></i>Start</span>
+        <span><i class="dot boost"></i>Boost</span>
+        <span><i class="dot oil"></i>Öl</span>
+        <span><i class="dot jump"></i>Schanze</span>
+        <span><i class="dot hole"></i>Loch</span>
+      </div>
+      <button id="btnClosePreview" class="secondary-btn">Schließen</button>
     </div>
   </div>
 
