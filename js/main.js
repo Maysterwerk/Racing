@@ -9,6 +9,10 @@
   const toast = document.getElementById('toast');
   const countdownEl = document.getElementById('countdown');
   const menuOverlay = document.getElementById('menuOverlay');
+  const previewOverlay = document.getElementById('previewOverlay');
+  const previewCanvas = document.getElementById('previewCanvas');
+  const previewTitle = document.getElementById('previewTitle');
+  const previewMeta = document.getElementById('previewMeta');
   const finishOverlay = document.getElementById('finishOverlay');
   const touchControls = document.getElementById('touchControls');
   const trackListEl = document.getElementById('trackList');
@@ -56,11 +60,26 @@
 
   function renderTypeList() {
     typeListEl.innerHTML = '';
+    const colorObj = Vehicles.getColor(selectedColorId);
     Vehicles.TYPES.forEach((t) => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'type-item' + (t.id === selectedTypeId ? ' selected' : '');
-      btn.innerHTML = `<div class="type-name">${t.name}</div><div class="type-desc">${t.desc}</div>`;
+
+      const c = document.createElement('canvas');
+      c.width = 136;
+      c.height = 72;
+      c.className = 'type-icon';
+      const cctx = c.getContext('2d');
+      cctx.scale(1.8, 1.8);
+      Vehicles.draw(cctx, 37.5, 20, 0, t.id, colorObj, { noShadow: true });
+
+      const nameDiv = document.createElement('div');
+      nameDiv.className = 'type-name';
+      nameDiv.textContent = t.name;
+
+      btn.appendChild(c);
+      btn.appendChild(nameDiv);
       btn.addEventListener('click', () => {
         selectedTypeId = t.id;
         localStorage.setItem('mw_car_type', t.id);
@@ -83,15 +102,98 @@
         selectedColorId = c.id;
         localStorage.setItem('mw_car_color', c.id);
         renderColorList();
+        renderTypeList();
       });
       colorListEl.appendChild(btn);
     });
+  }
+
+  function openTrackPreview(rawTrack) {
+    const t = Track.buildTrack(rawTrack);
+    previewTitle.textContent = t.name;
+    previewMeta.textContent = `${t.difficulty} · ${t.laps} Runden${t.dropEdges ? ' · Offene Absturzkanten' : ''}`;
+
+    const pctx = previewCanvas.getContext('2d');
+    const pw = previewCanvas.width;
+    const ph = previewCanvas.height;
+    pctx.clearRect(0, 0, pw, ph);
+
+    const pad = 22;
+    const scale = Math.min((pw - pad * 2) / t.worldWidth, (ph - pad * 2) / t.worldHeight);
+    const ox = (pw - t.worldWidth * scale) / 2;
+    const oy = (ph - t.worldHeight * scale) / 2;
+
+    pctx.save();
+    pctx.translate(ox, oy);
+    pctx.scale(scale, scale);
+
+    // Hintergrund
+    pctx.fillStyle = t.dropEdges ? '#18120e' : '#5c3d28';
+    pctx.fillRect(0, 0, t.worldWidth, t.worldHeight);
+
+    // Streckenpfad
+    pctx.lineJoin = 'round';
+    pctx.lineCap = 'round';
+    const trace = () => {
+      pctx.beginPath();
+      pctx.moveTo(t.samples[0].x, t.samples[0].y);
+      for (let i = 1; i < t.samples.length; i++) pctx.lineTo(t.samples[i].x, t.samples[i].y);
+      pctx.closePath();
+    };
+
+    if (t.dropEdges) {
+      trace();
+      pctx.strokeStyle = '#f59e0b';
+      pctx.lineWidth = t.roadWidth + 46;
+      pctx.stroke();
+    } else {
+      trace();
+      pctx.strokeStyle = '#e8d7b7';
+      pctx.lineWidth = t.roadWidth + 34;
+      pctx.stroke();
+    }
+    trace();
+    pctx.strokeStyle = '#c4a47c';
+    pctx.lineWidth = t.roadWidth;
+    pctx.stroke();
+
+    // Markierungen: Boost, Öl, Schanze, Loch, Start
+    for (const b of (t.boosts || [])) {
+      pctx.fillStyle = '#e67e22';
+      pctx.beginPath(); pctx.arc(b.x, b.y, 44, 0, Math.PI * 2); pctx.fill();
+    }
+    for (const oil of (t.oils || [])) {
+      pctx.fillStyle = '#141110';
+      pctx.beginPath(); pctx.arc(oil.x, oil.y, Math.max(42, oil.r), 0, Math.PI * 2); pctx.fill();
+    }
+    for (const j of (t.jumps || [])) {
+      pctx.fillStyle = '#d93829';
+      pctx.beginPath(); pctx.arc(j.x, j.y, 48, 0, Math.PI * 2); pctx.fill();
+    }
+    for (const h of (t.holes || [])) {
+      pctx.fillStyle = '#0d0907';
+      pctx.strokeStyle = '#f59e0b';
+      pctx.lineWidth = 14;
+      pctx.beginPath(); pctx.arc(h.x, h.y, Math.max(40, h.r), 0, Math.PI * 2); pctx.fill(); pctx.stroke();
+    }
+
+    const s0 = t.samples[0];
+    pctx.fillStyle = '#fff9ed';
+    pctx.strokeStyle = '#2d241c';
+    pctx.lineWidth = 18;
+    pctx.beginPath(); pctx.arc(s0.x, s0.y, 50, 0, Math.PI * 2); pctx.fill(); pctx.stroke();
+
+    pctx.restore();
+    previewOverlay.classList.remove('hidden');
   }
 
   function renderTrackList() {
     trackListEl.innerHTML = '';
     rawTracks.forEach((t, idx) => {
       const pb = Ghost.loadBest(t.id);
+      const row = document.createElement('div');
+      row.className = 'track-row';
+
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'track-item' + (idx === selectedIdx ? ' selected' : '');
@@ -109,7 +211,21 @@
         cam.x = currentTrack.worldWidth / 2;
         cam.y = currentTrack.worldHeight / 2;
       });
-      trackListEl.appendChild(btn);
+
+      const prevBtn = document.createElement('button');
+      prevBtn.type = 'button';
+      prevBtn.className = 'track-preview-btn';
+      prevBtn.title = 'Strecken-Vorschau';
+      prevBtn.setAttribute('aria-label', 'Strecken-Vorschau anzeigen');
+      prevBtn.textContent = '🗺️';
+      prevBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openTrackPreview(t);
+      });
+
+      row.appendChild(btn);
+      row.appendChild(prevBtn);
+      trackListEl.appendChild(row);
     });
   }
 
@@ -132,6 +248,7 @@
     cam.y = car.y;
 
     menuOverlay.classList.add('hidden');
+    previewOverlay.classList.add('hidden');
     finishOverlay.classList.add('hidden');
     hud.classList.remove('hidden');
     touchControls.classList.remove('hidden');
@@ -164,6 +281,7 @@
   function openMenu() {
     mode = 'menu';
     menuOverlay.classList.remove('hidden');
+    previewOverlay.classList.add('hidden');
     finishOverlay.classList.add('hidden');
     hud.classList.add('hidden');
     touchControls.classList.add('hidden');
@@ -200,18 +318,9 @@
       const vType = Vehicles.getType(selectedTypeId);
       const ev = Physics.update(car, Input.state, currentTrack, dt, optRelax.checked, vType);
 
-      if (ev.hitBoost) {
-        Sound.boost();
-        showToast('BOOST!', 0.7);
-      }
-      if (ev.hitJump) {
-        Sound.jump();
-        showToast('SPRUNG!', 0.7);
-      }
-      if (ev.fell) {
-        Sound.fall();
-        showToast('ABGESTÜRZT!', 0.85);
-      }
+      if (ev.hitBoost) { Sound.boost(); showToast('BOOST!', 0.7); }
+      if (ev.hitJump) { Sound.jump(); showToast('SPRUNG!', 0.7); }
+      if (ev.fell) { Sound.fall(); showToast('ABGESTÜRZT!', 0.85); }
       if (ev.bump) Sound.bump();
 
       if (ev.drift) {
@@ -225,16 +334,14 @@
       }
 
       if (ev.lapCompleted) {
-        if (car.lap >= currentTrack.laps) {
-          finishRace();
-        } else {
+        if (car.lap >= currentTrack.laps) finishRace();
+        else {
           car.lap += 1;
           Sound.lap();
           hudLap.textContent = `${car.lap}/${currentTrack.laps}`;
           showToast(`Runde ${car.lap}/${currentTrack.laps}`, 1.2);
         }
       }
-
       hudTime.textContent = Ghost.formatTime(elapsedMs);
     }
 
@@ -277,8 +384,10 @@
       }
 
       if (car && mode !== 'menu') {
-        const fallScale = car.fallTimer > 0 ? Math.max(0, car.fallTimer / 0.75) : 1;
-        Vehicles.draw(ctx, car.x, car.y, car.angle, selectedTypeId, Vehicles.getColor(selectedColorId), { z: car.z, fallScale });
+        const fallProgress = car.fallTimer > 0 ? Math.min(1, 1 - car.fallTimer / 0.75) : 0;
+        const fallScale = car.fallTimer > 0 ? Math.max(0.05, 1 - fallProgress * fallProgress) : 1;
+        const fallSpin = car.fallTimer > 0 ? fallProgress * Math.PI * 3.5 : 0;
+        Vehicles.draw(ctx, car.x, car.y, car.angle + fallSpin, selectedTypeId, Vehicles.getColor(selectedColorId), { z: car.z, fallScale });
       }
 
       ctx.restore();
@@ -292,6 +401,10 @@
   document.getElementById('btnRestart').addEventListener('click', startRace);
   document.getElementById('btnMenu').addEventListener('click', openMenu);
   document.getElementById('btnBackMenu').addEventListener('click', openMenu);
+  document.getElementById('btnClosePreview').addEventListener('click', () => previewOverlay.classList.add('hidden'));
+  previewOverlay.addEventListener('click', (e) => {
+    if (e.target === previewOverlay) previewOverlay.classList.add('hidden');
+  });
 
   const btnSound = document.getElementById('btnSound');
   btnSound.addEventListener('click', () => {

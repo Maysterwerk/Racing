@@ -1,24 +1,12 @@
 const Ghost = (() => {
   const PREFIX = 'mw_racing_pb_v2_';
   const SAMPLE_MS = 50;
-
   function loadBest(trackId) {
-    try {
-      const raw = localStorage.getItem(PREFIX + trackId);
-      return raw ? JSON.parse(raw) : null;
-    } catch {
-      return null;
-    }
+    try { const raw = localStorage.getItem(PREFIX + trackId); return raw ? JSON.parse(raw) : null; } catch { return null; }
   }
-
   function saveBest(trackId, timeMs, frames) {
-    try {
-      localStorage.setItem(PREFIX + trackId, JSON.stringify({ timeMs, frames }));
-    } catch {
-      // ignore
-    }
+    try { localStorage.setItem(PREFIX + trackId, JSON.stringify({ timeMs, frames })); } catch {}
   }
-
   function formatTime(ms) {
     if (ms == null || !isFinite(ms)) return '--:--.--';
     const totalSec = ms / 1000;
@@ -27,12 +15,10 @@ const Ghost = (() => {
     const hundredths = Math.floor((ms % 1000) / 10);
     return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${String(hundredths).padStart(2, '0')}`;
   }
-
   function lerpAngle(a, b, t) {
     let diff = ((b - a + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
     return a + diff * t;
   }
-
   function sampleGhost(best, elapsedMs) {
     if (!best || !best.frames || best.frames.length < 2) return null;
     const idxFloat = elapsedMs / SAMPLE_MS;
@@ -51,6 +37,5 @@ const Ghost = (() => {
       z: (f1[3] || 0) + ((f2[3] || 0) - (f1[3] || 0)) * t
     };
   }
-
   return { SAMPLE_MS, loadBest, saveBest, formatTime, sampleGhost };
 })();
