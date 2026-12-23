@@ -395,7 +395,7 @@
         const fallProgress = car.fallTimer > 0 ? Math.min(1, 1 - car.fallTimer / 0.75) : 0;
         const fallScale = car.fallTimer > 0 ? Math.max(0.05, 1 - fallProgress * fallProgress) : 1;
         const fallSpin = car.fallTimer > 0 ? fallProgress * Math.PI * 3.5 : 0;
-        const blinkHide = car.offTrackTimer >= 3.0 && Math.floor(car.offTrackTimer * 10) % 2 === 0;
+        const blinkHide = car.offTrackTimer >= 1.5 && Math.floor(car.offTrackTimer * 10) % 2 === 0;
         if (!blinkHide) {
           Vehicles.draw(ctx, car.x, car.y, car.angle + fallSpin, selectedTypeId, Vehicles.getColor(selectedColorId), { z: car.z, fallScale });
         }

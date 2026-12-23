@@ -151,7 +151,7 @@ const Physics = (() => {
     const wasOffTrack = car.offTrack;
     car.offTrack = !airborne && (info.dist > track.halfWidth - 4);
 
-    // Einheitliches Verhalten außerhalb der Strecke: 3s warnen (blinken), nach 1 weiteren Sekunde zurücksetzen
+    // Einheitliches Verhalten außerhalb der Strecke: 1.5s warnen (blinken), nach 1 weiteren Sekunde zurücksetzen
     if (car.offTrack) {
       if (!wasOffTrack) {
         car.exitIdx = car.lastIdx;
@@ -159,11 +159,11 @@ const Physics = (() => {
         car.exitWarned = false;
       }
       car.offTrackTimer += dt;
-      if (car.offTrackTimer >= 3.0 && !car.exitWarned) {
+      if (car.offTrackTimer >= 1.5 && !car.exitWarned) {
         car.exitWarned = true;
         offTrackWarn = true;
       }
-      if (car.offTrackTimer >= 4.0) {
+      if (car.offTrackTimer >= 2.5) {
         respawnAtIdx(car, track, car.exitIdx);
         offTrackReset = true;
         return { hitBoost: false, hitJump: false, hitOil: false, fell: false, bump: false, lapCompleted: false, drift: false, offTrackWarn: false, offTrackReset };
