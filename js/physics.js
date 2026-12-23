@@ -11,6 +11,8 @@ const Physics = (() => {
   }
   function update(car, input, track, dt, relaxMode, vehicleType) {
     const scale = Math.min(dt, 0.05) * 60;
+    let fell = false;
+
     if (car.fallTimer > 0) {
       car.fallTimer -= dt;
       if (car.fallTimer <= 0) respawn(car, track);
@@ -26,13 +28,15 @@ const Physics = (() => {
     car.offTrack = !airborne && (info.dist > track.halfWidth - 6);
     if (!airborne && track.dropEdges && info.dist > track.halfWidth + 34) {
       car.fallTimer = 0.75; car.vx *= 0.25; car.vy *= 0.25;
-      return { hitBoost: false, hitJump: false, fell: true, bump: false, lapCompleted: false, drift: false };
+      fell = true;
+      return { hitBoost: false, hitJump: false, fell, bump: false, lapCompleted: false, drift: false };
     }
     if (!airborne) {
       for (const h of (track.holes || [])) {
         if (Math.hypot(car.x - h.x, car.y - h.y) < h.r - 4) {
           car.fallTimer = 0.75; car.vx *= 0.2; car.vy *= 0.2;
-          return { hitBoost: false, hitJump: false, fell: true, bump: false, lapCompleted: false, drift: false };
+          fell = true;
+          return { hitBoost: false, hitJump: false, fell, bump: false, lapCompleted: false, drift: false };
         }
       }
     }
