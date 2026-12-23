@@ -111,7 +111,7 @@
   function openTrackPreview(rawTrack) {
     const t = Track.buildTrack(rawTrack);
     previewTitle.textContent = t.name;
-    previewMeta.textContent = `${t.difficulty} · ${t.laps} Runden${t.dropEdges ? ' · Offene Absturzkanten' : ''}`;
+    previewMeta.textContent = `${t.difficulty} · ${t.laps} Runden${t.dropEdges ? ' · Offene Tischkante' : ''}`;
 
     const pctx = previewCanvas.getContext('2d');
     const pw = previewCanvas.width;
@@ -127,11 +127,22 @@
     pctx.translate(ox, oy);
     pctx.scale(scale, scale);
 
-    // Hintergrund
-    pctx.fillStyle = t.dropEdges ? '#18120e' : '#5c3d28';
-    pctx.fillRect(0, 0, t.worldWidth, t.worldHeight);
+    // Hintergrund + Tischplatte
+    if (t.dropEdges) {
+      const m = t.tableMargin || 60;
+      pctx.fillStyle = '#18120e';
+      pctx.fillRect(0, 0, t.worldWidth, t.worldHeight);
+      pctx.fillStyle = t.woodTint || '#5a3922';
+      pctx.fillRect(m, m, t.worldWidth - m * 2, t.worldHeight - m * 2);
+      pctx.strokeStyle = '#3b2414';
+      pctx.lineWidth = 14;
+      pctx.strokeRect(m, m, t.worldWidth - m * 2, t.worldHeight - m * 2);
+    } else {
+      pctx.fillStyle = t.woodTint || '#5c3d28';
+      pctx.fillRect(0, 0, t.worldWidth, t.worldHeight);
+    }
 
-    // Streckenpfad
+    // Normale Straße (ohne gelbe Warnkante)
     pctx.lineJoin = 'round';
     pctx.lineCap = 'round';
     const trace = () => {
@@ -141,17 +152,11 @@
       pctx.closePath();
     };
 
-    if (t.dropEdges) {
-      trace();
-      pctx.strokeStyle = '#f59e0b';
-      pctx.lineWidth = t.roadWidth + 46;
-      pctx.stroke();
-    } else {
-      trace();
-      pctx.strokeStyle = '#e8d7b7';
-      pctx.lineWidth = t.roadWidth + 34;
-      pctx.stroke();
-    }
+    trace();
+    pctx.strokeStyle = '#e8d7b7';
+    pctx.lineWidth = t.roadWidth + 34;
+    pctx.stroke();
+
     trace();
     pctx.strokeStyle = '#c4a47c';
     pctx.lineWidth = t.roadWidth;
@@ -172,7 +177,7 @@
     }
     for (const h of (t.holes || [])) {
       pctx.fillStyle = '#0d0907';
-      pctx.strokeStyle = '#f59e0b';
+      pctx.strokeStyle = '#6b4c30';
       pctx.lineWidth = 14;
       pctx.beginPath(); pctx.arc(h.x, h.y, Math.max(40, h.r), 0, Math.PI * 2); pctx.fill(); pctx.stroke();
     }

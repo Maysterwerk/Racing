@@ -3,6 +3,7 @@ const Track = (() => {
     const t2 = t * t, t3 = t2 * t;
     return 0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (-p0 + 3 * p1 - 3 * p2 + p3) * t3);
   }
+
   function buildTrack(data) {
     const pts = data.points, n = pts.length, samples = [], perSeg = 18;
     for (let i = 0; i < n; i++) {
@@ -13,8 +14,15 @@ const Track = (() => {
       }
     }
     const start = samples[0], next = samples[2];
-    return { ...data, samples, startAngle: Math.atan2(next.y - start.y, next.x - start.x), halfWidth: data.roadWidth / 2 };
+    return {
+      ...data,
+      tableMargin: data.tableMargin || 60,
+      samples,
+      startAngle: Math.atan2(next.y - start.y, next.x - start.x),
+      halfWidth: data.roadWidth / 2
+    };
   }
+
   function closestInfo(track, x, y) {
     let bestDistSq = Infinity, bestIdx = 0;
     const samples = track.samples;
@@ -24,30 +32,48 @@ const Track = (() => {
     }
     return { idx: bestIdx, dist: Math.sqrt(bestDistSq), point: samples[bestIdx] };
   }
+
   function drawWoodBackground(ctx, track) {
+    const m = track.tableMargin || 60;
     if (track.dropEdges) {
+      // Dunkler Raum um den Tisch
       ctx.fillStyle = '#18120e';
       ctx.fillRect(-1000, -1000, track.worldWidth + 2000, track.worldHeight + 2000);
-      ctx.fillStyle = 'rgba(0,0,0,0.5)';
-      ctx.fillRect(88, 88, track.worldWidth - 128, track.worldHeight - 128);
+      // Tiefer Tisch-Schlagschatten
+      ctx.fillStyle = 'rgba(0,0,0,0.58)';
+      ctx.fillRect(m + 22, m + 28, track.worldWidth - m * 2, track.worldHeight - m * 2);
+      // Holzplatte
       ctx.fillStyle = track.woodTint || '#5a3922';
-      ctx.fillRect(60, 60, track.worldWidth - 120, track.worldHeight - 120);
-      ctx.strokeStyle = '#3b2414'; ctx.lineWidth = 8;
-      ctx.strokeRect(60, 60, track.worldWidth - 120, track.worldHeight - 120);
+      ctx.fillRect(m, m, track.worldWidth - m * 2, track.worldHeight - m * 2);
+      // Abgeschrägte Tischkante (3D-Rand)
+      ctx.strokeStyle = '#3b2414';
+      ctx.lineWidth = 10;
+      ctx.strokeRect(m, m, track.worldWidth - m * 2, track.worldHeight - m * 2);
+      ctx.strokeStyle = 'rgba(255, 224, 178, 0.22)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(m + 5, m + 5, track.worldWidth - m * 2 - 10, track.worldHeight - m * 2 - 10);
     } else {
       ctx.fillStyle = track.woodTint || '#7c5335';
       ctx.fillRect(-600, -600, track.worldWidth + 1200, track.worldHeight + 1200);
     }
-    ctx.strokeStyle = 'rgba(42, 22, 8, 0.24)'; ctx.lineWidth = 4;
-    const minY = track.dropEdges ? 60 : -600, maxY = track.dropEdges ? track.worldHeight - 60 : track.worldHeight + 600;
-    const minX = track.dropEdges ? 60 : -600, maxX = track.dropEdges ? track.worldWidth - 60 : track.worldWidth + 600;
+
+    // Holzmaserung auf der Platte
+    ctx.strokeStyle = 'rgba(42, 22, 8, 0.24)';
+    ctx.lineWidth = 4;
+    const minY = track.dropEdges ? m + 6 : -600;
+    const maxY = track.dropEdges ? track.worldHeight - m - 6 : track.worldHeight + 600;
+    const minX = track.dropEdges ? m + 6 : -600;
+    const maxX = track.dropEdges ? track.worldWidth - m - 6 : track.worldWidth + 600;
     for (let y = minY; y < maxY; y += 110) {
       ctx.beginPath(); ctx.moveTo(minX, y); ctx.lineTo(maxX, y); ctx.stroke();
-      ctx.strokeStyle = 'rgba(255, 220, 170, 0.06)'; ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(255, 220, 170, 0.06)';
+      ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(minX, y + 36); ctx.lineTo(maxX, y + 36); ctx.stroke();
-      ctx.strokeStyle = 'rgba(42, 22, 8, 0.24)'; ctx.lineWidth = 4;
+      ctx.strokeStyle = 'rgba(42, 22, 8, 0.24)';
+      ctx.lineWidth = 4;
     }
   }
+
   function drawProp(ctx, p) {
     ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.angle || 0); const s = p.scale || 1; ctx.scale(s, s);
     if (p.type === 'mug') {
@@ -84,11 +110,14 @@ const Track = (() => {
     }
     ctx.restore();
   }
+
   function traceTrackPath(ctx, samples) {
-    ctx.beginPath(); ctx.moveTo(samples[0].x, samples[0].y);
+    ctx.beginPath();
+    ctx.moveTo(samples[0].x, samples[0].y);
     for (let i = 1; i < samples.length; i++) ctx.lineTo(samples[i].x, samples[i].y);
     ctx.closePath();
   }
+
   function drawOilPuddle(ctx, oil) {
     const r = oil.r, seed = (oil.x * 13 + oil.y * 7) % 100;
     ctx.save(); ctx.translate(oil.x, oil.y); ctx.rotate((seed / 100) * Math.PI * 2);
@@ -119,39 +148,121 @@ const Track = (() => {
     ctx.arc(r * 0.42, -r * 1.12, r * 0.1, 0, Math.PI * 2);
     ctx.fill(); ctx.restore();
   }
+
+  function drawHole(ctx, h) {
+    const r = h.r;
+    ctx.save();
+    ctx.translate(h.x, h.y);
+
+    // 1. Äußere abgeschrägte Kante (Licht oben links, Schatten unten rechts)
+    const rimGrad = ctx.createLinearGradient(-r, -r, r, r);
+    rimGrad.addColorStop(0, '#5a3d24');
+    rimGrad.addColorStop(0.5, '#8c6540');
+    rimGrad.addColorStop(1, '#d8be98');
+    ctx.fillStyle = rimGrad;
+    ctx.beginPath();
+    ctx.arc(0, 0, r + 5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 2. Clip auf das eigentliche Lochinnere
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.clip();
+
+    // Tiefe Basis
+    const holeGrad = ctx.createRadialGradient(-r * 0.22, -r * 0.22, r * 0.12, 0, 0, r * 1.15);
+    holeGrad.addColorStop(0, '#030202');
+    holeGrad.addColorStop(0.65, '#120b07');
+    holeGrad.addColorStop(1, '#3b2618');
+    ctx.fillStyle = holeGrad;
+    ctx.fillRect(-r, -r, r * 2, r * 2);
+
+    // Sichtbare Innenwand (Schnittkante der Tischplatte / Pappe) oben links
+    ctx.fillStyle = '#5c3c24';
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.arc(r * 0.22, r * 0.24, r * 0.96, 0, Math.PI * 2, true);
+    ctx.fill();
+
+    // Zweite tiefere Schattenstufe darunter
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.arc(r * 0.12, r * 0.14, r * 0.9, 0, Math.PI * 2, true);
+    ctx.fill();
+
+    // Feine konzentrische Tiefenlinien
+    ctx.strokeStyle = 'rgba(255, 224, 178, 0.09)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(r * 0.08, r * 0.08, r * 0.72, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.restore();
+
+    // 3. Scharfe Oberkante (subtil, ohne gelbe Warnlinie)
+    ctx.strokeStyle = 'rgba(35, 20, 10, 0.65)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
   function draw(ctx, track) {
     drawWoodBackground(ctx, track);
     for (const p of (track.props || [])) drawProp(ctx, p);
-    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-    ctx.save(); ctx.translate(track.dropEdges ? 12 : 6, track.dropEdges ? 16 : 10);
+
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+
+    // Leichter Schatten der Straße auf der Tischplatte
+    ctx.save();
+    ctx.translate(6, 10);
     traceTrackPath(ctx, track.samples);
-    ctx.strokeStyle = track.dropEdges ? 'rgba(0, 0, 0, 0.55)' : 'rgba(0, 0, 0, 0.25)';
-    ctx.lineWidth = track.roadWidth + (track.dropEdges ? 34 : 28); ctx.stroke(); ctx.restore();
-    if (track.dropEdges) {
-      traceTrackPath(ctx, track.samples); ctx.strokeStyle = '#1c1410'; ctx.lineWidth = track.roadWidth + 34; ctx.stroke();
-      ctx.save(); traceTrackPath(ctx, track.samples); ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = track.roadWidth + 24; ctx.setLineDash([24, 24]); ctx.stroke(); ctx.restore();
-      traceTrackPath(ctx, track.samples); ctx.strokeStyle = '#2c1e16'; ctx.lineWidth = track.roadWidth + 6; ctx.stroke();
-    } else {
-      traceTrackPath(ctx, track.samples); ctx.strokeStyle = '#e8d7b7'; ctx.lineWidth = track.roadWidth + 26; ctx.stroke();
-    }
-    traceTrackPath(ctx, track.samples); ctx.strokeStyle = '#c4a47c'; ctx.lineWidth = track.roadWidth; ctx.stroke();
-    ctx.save(); traceTrackPath(ctx, track.samples); ctx.strokeStyle = 'rgba(255, 248, 232, 0.55)'; ctx.lineWidth = 5; ctx.setLineDash([22, 24]); ctx.stroke(); ctx.restore();
-    for (const h of (track.holes || [])) {
-      ctx.save(); ctx.translate(h.x, h.y);
-      ctx.fillStyle = '#0d0907'; ctx.beginPath(); ctx.arc(0, 0, h.r, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#a67b4b'; ctx.lineWidth = 6; ctx.stroke();
-      ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 2.5; ctx.setLineDash([8, 6]); ctx.beginPath(); ctx.arc(0, 0, h.r + 6, 0, Math.PI * 2); ctx.stroke();
-      ctx.restore();
-    }
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.25)';
+    ctx.lineWidth = track.roadWidth + 28;
+    ctx.stroke();
+    ctx.restore();
+
+    // Normale Straßenbegrenzung auf allen Strecken (keine gelbe Warnkante mehr)
+    traceTrackPath(ctx, track.samples);
+    ctx.strokeStyle = '#e8d7b7';
+    ctx.lineWidth = track.roadWidth + 26;
+    ctx.stroke();
+
+    traceTrackPath(ctx, track.samples);
+    ctx.strokeStyle = '#c4a47c';
+    ctx.lineWidth = track.roadWidth;
+    ctx.stroke();
+
+    ctx.save();
+    traceTrackPath(ctx, track.samples);
+    ctx.strokeStyle = 'rgba(255, 248, 232, 0.55)';
+    ctx.lineWidth = 5;
+    ctx.setLineDash([22, 24]);
+    ctx.stroke();
+    ctx.restore();
+
+    // Löcher mit 3D-Tiefe
+    for (const h of (track.holes || [])) drawHole(ctx, h);
+
+    // Start-/Ziellinie
     const s0 = track.samples[0];
-    ctx.save(); ctx.translate(s0.x, s0.y); ctx.rotate(track.startAngle);
+    ctx.save();
+    ctx.translate(s0.x, s0.y);
+    ctx.rotate(track.startAngle);
     const cols = 2, rows = 10, sq = track.roadWidth / rows;
     for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
       ctx.fillStyle = (r + c) % 2 === 0 ? '#fff9ed' : '#2d241c';
       ctx.fillRect((c - 1) * sq, -track.halfWidth + r * sq, sq, sq);
     }
     ctx.restore();
+
     for (const oil of (track.oils || [])) drawOilPuddle(ctx, oil);
+
     for (const j of (track.jumps || [])) {
       ctx.save(); ctx.translate(j.x, j.y); ctx.rotate(j.angle);
       const grad = ctx.createLinearGradient(-32, 0, 32, 0);
@@ -162,6 +273,7 @@ const Track = (() => {
       for (const ox of [-10, 6]) { ctx.beginPath(); ctx.moveTo(ox - 6, -14); ctx.lineTo(ox + 6, 0); ctx.lineTo(ox - 6, 14); ctx.stroke(); }
       ctx.restore();
     }
+
     for (const b of (track.boosts || [])) {
       ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.angle);
       ctx.fillStyle = '#e67e22'; ctx.strokeStyle = '#fff4d6'; ctx.lineWidth = 3;
@@ -171,5 +283,6 @@ const Track = (() => {
       ctx.restore();
     }
   }
+
   return { buildTrack, closestInfo, draw };
 })();
